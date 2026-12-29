@@ -10,33 +10,11 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="page-shell pt-16 sm:pt-24">
-      <h2 className="text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-        {title}
-      </h2>
-      <div className="mt-6 sm:mt-8">{children}</div>
-    </section>
-  );
-}
-
-export function Entry({
-  label,
-  sublabel,
-  children,
-}: {
-  label: string;
-  sublabel?: string;
-  children: ReactNode;
-}) {
-  return (
-    <article className="entry-grid border-t border-line py-8 sm:py-10">
-      <div className="self-start min-[56rem]:sticky min-[56rem]:top-8">
-        <h3 className="text-lg leading-snug font-semibold tracking-[-0.01em] text-balance">
-          {label}
-        </h3>
-        {sublabel ? <p className="mt-1 text-muted">{sublabel}</p> : null}
+    <section id={id} className="page-shell pt-6 first:pt-10">
+      <div className="section-grid">
+        <h2 className="text-dim sm:pt-[0.1875rem]">{title}</h2>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div>{children}</div>
-    </article>
+    </section>
   );
 }
