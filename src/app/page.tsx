@@ -6,14 +6,14 @@ import { SiteFooter } from "@/components/SiteFooter";
 
 export default function Home() {
   return (
-    <div className="min-h-full bg-theme-bg text-theme-text-sec">
+    <>
+      <Hero />
       <main>
-        <Hero />
         <Experience />
         <Projects />
         <Education />
       </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }
