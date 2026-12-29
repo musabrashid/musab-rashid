@@ -1,24 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { EB_Garamond, Geist, JetBrains_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const sans = Geist({
+const sans = Schibsted_Grotesk({
   subsets: ["latin"],
-  variable: "--font-cursor-sans",
-  display: "swap",
-});
-
-const serif = EB_Garamond({
-  subsets: ["latin"],
-  variable: "--font-cursor-serif",
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-cursor-mono",
+  variable: "--font-schibsted",
   display: "swap",
 });
 
@@ -36,8 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#14120b" },
+    { media: "(prefers-color-scheme: light)", color: "#124539" },
+    { media: "(prefers-color-scheme: dark)", color: "#14493c" },
   ],
 };
 
@@ -47,14 +33,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${serif.variable} ${mono.variable} h-full`}
-    >
-      <body className={`${sans.className} min-h-full antialiased`}>
+    <html lang="en" className={sans.variable}>
+      <body className="font-sans">
         {children}
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );

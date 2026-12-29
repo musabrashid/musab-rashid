@@ -30,10 +30,13 @@ export const experience: Experience[] = [
         start: "Mar 2025",
         end: "Present",
         bullets: [
-          "Owned product analytics for United’s mobile experience across millions of monthly users, leveraging SQL, Python, and Spark to identify behavioral drivers of engagement and retention, influencing roadmap prioritization and contributing to an 18% increase in self-service adoption and 15% improvement in day-of-travel retention",
-          "Own Voice of Customer, NPS, and CSAT analytics for United’s mobile app, synthesizing thousands of user feedback signals into actionable product insights that guide prioritization across Product, Engineering, and GTM teams",
-          "Built a behavioral prioritization model across 17M+ user interactions, identifying the highest-impact product friction points and enabling data-driven roadmap prioritization across Product and Engineering",
-          "Built and own recurring KPI reporting cadences for MileagePlus leadership, closing adoption gaps and driving a 12% lift in premium feature usage — dashboards relied on weekly to track performance against leadership targets",
+          "Own United’s mobile app metrics for usage, retention, check-in conversion and revenue per customer. Advise the CCO, COO and VP of Digital Technology, helping increase personalization funding **from $800K to $1M**.",
+          "Built Claude Code agents that turn business questions into Redshift SQL and automate executive reporting. Documented 30+ tables and trained 100 colleagues across four teams, **cutting analysis time by 50%**.",
+          "Optimized SQL across petabyte-scale BigQuery and Redshift datasets using CTEs, window functions and join tuning. Cut **query runtime by 87%** and **dashboard refresh time by 92%**.",
+          "Reconciled app telemetry with reservation and payment records to identify duplicate events and explain KPI discrepancies, **reducing rework by 20%**.",
+          "Scheduled weekly and monthly reports in Databricks, maintained Python and Spark pipelines with GitHub CI/CD checks and mentored analysts through SQL and Python code reviews.",
+          "Used bag payment and abandonment data to trace a check-in defect, estimated a **$3M annual recovery opportunity** and worked with Engineering to fix it.",
+          "Built and validated a United Club and TSA wait time model with **92% accuracy**. Launched it with Engineering in an app serving **15M monthly users**, helping raise **touchpoint NPS by 15 points**.",
         ],
       },
       {
@@ -41,9 +44,10 @@ export const experience: Experience[] = [
         start: "Jun 2024",
         end: "Mar 2025",
         bullets: [
-          "Architected a real-time support analytics pipeline with SLA monitoring, ticket workflow visibility, and data quality controls, reducing latency by 25% and improving reliability of customer-facing Agent on Demand support operations",
-          "Built SQL-based analytical frameworks and dbt models/transformations on large-scale, messy datasets, standardizing metric definitions and improving decision-making speed 15% for GTM and customer ops",
-          "Owned production KPI dashboards in Tableau and Palantir Foundry relied on for C-suite reporting; drove process redesign that cut manual reporting overhead 40% and improved data governance across the reporting pipeline",
+          "Built the Agent on Demand analytics pipeline from scratch, centralizing customer and agent data in Redshift. Self-service Tableau dashboards replaced manual Excel reports and **saved hundreds of hours monthly**.",
+          "**Reduced pipeline latency by 25%** with real-time ingestion and automated alerts for missing data, duplicates and anomalies.",
+          "Modeled KPIs in SQL and dbt for Tableau and Palantir Foundry, cutting **manual reporting effort by 40%**.",
+          "Built station scorecards that forecast peak demand and guide staffing, raising **agent utilization by 28%**.",
         ],
       },
       {
@@ -51,8 +55,7 @@ export const experience: Experience[] = [
         start: "Jun 2023",
         end: "Jun 2024",
         bullets: [
-          "Built reliability and performance measurement framework dashboards used daily by airport operations stakeholders, turning raw operational signal into decisions that improved efficiency",
-          "Designed experimentation and A/B testing frameworks across 10+ airport operations environments, establishing standardized success metrics and identifying operational improvements that increased on-time departures by 3%",
+          "Built Tableau dashboards for airport leaders and designed experiments across 10+ airport environments. The resulting operational changes improved **on-time departures by 3%**.",
         ],
       },
     ],
@@ -66,8 +69,8 @@ export const experience: Experience[] = [
         start: "Aug 2021",
         end: "Dec 2022",
         bullets: [
-          "Led development of a self-serve analytics product at a high-growth SaaS startup, enabling customers and CSM teams to monitor real-time adoption, health, and sentiment metrics, contributing to a reduction in churn from 17% to 8%",
-          "Partnered cross-functionally with GTM, sales, and CS to close the loop between customer-reported issues and product roadmap decisions via Agile methodology",
+          "Led development of a self-service B2B analytics product and co-designed Tableau dashboards for adoption and account health, helping reduce **churn from 17% to 8%**.",
+          "Partnered with go-to-market, sales and customer success teams to manage B2B accounts in Salesforce and improve account metrics.",
         ],
       },
       {
@@ -75,8 +78,7 @@ export const experience: Experience[] = [
         start: "May 2021",
         end: "Aug 2021",
         bullets: [
-          "Built a product roadmap introducing 16 high-impact OMS features through competitor analysis and user research, driving 19% higher customer satisfaction through iterative product enhancements",
-          "Defined and documented operational workflows for OMS integrations with merchant fulfillment systems, standardizing onboarding requirements and improving cross-functional handoff efficiency for B2B clients",
+          "Supported API integrations for the Order Management System and standardized its feature roadmap.",
         ],
       },
     ],
@@ -108,13 +110,13 @@ export const projects: Project[] = [
     name: "Material Handling and Delivery Optimization",
     org: "SpaceX",
     description:
-      "Optimized site material handling for SpaceX by applying engineering principles and mathematics to a Python-based algorithm, analyzing supply chain data to boost driver throughput by 23% and ensure cost-effective, timely part delivery.",
+      "Optimized site material handling for SpaceX by applying engineering principles and mathematics to a Python-based algorithm, analyzing supply chain data to boost **driver throughput by 23%** and ensure cost-effective, timely part delivery.",
   },
   {
     name: "Aggie Gym",
     org: "Texas A&M University",
     description:
-      "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends, creating Power BI dashboards that reduced overcrowding by 15% and improved operational efficiency.",
+      "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends, creating Power BI dashboards that **reduced overcrowding by 15%** and improved operational efficiency.",
   },
 ];
 

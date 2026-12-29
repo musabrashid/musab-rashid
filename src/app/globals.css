@@ -3,124 +3,69 @@
 
 :root {
   color-scheme: light;
-  --theme-bg: #f7f7f4;
-  --theme-fg: #26251e;
-  --theme-fg-02: #3b3a33;
-  --theme-text: var(--theme-fg);
-  --theme-text-sec: color-mix(in oklab, var(--theme-fg) 60%, transparent);
-  --theme-text-ter: color-mix(in oklab, var(--theme-fg) 40%, transparent);
-  --theme-text-mid: color-mix(in oklab, var(--theme-fg) 50%, transparent);
-  --theme-border: color-mix(in oklab, var(--theme-fg) 10%, transparent);
-  --theme-border-02: color-mix(in oklab, var(--theme-fg) 14%, transparent);
-  --theme-border-03: color-mix(in oklab, var(--theme-fg) 28%, transparent);
-  --theme-card: #f2f1ed;
-  --theme-card-01: #f0efeb;
-  --theme-card-02: #ebeae5;
-  --theme-bg-hover: color-mix(in oklab, var(--theme-fg) 5%, transparent);
-  --theme-accent: #f54e00;
-  --theme-button-bg: var(--theme-fg);
-  --theme-button-text: var(--theme-bg);
-  --spacing-page-x: 1.25rem;
-  --max-width-prose: 42rem;
-  --background: var(--theme-bg);
-  --foreground: var(--theme-fg);
+  --paper: #ffffff;
+  --ink: #15201c;
+  --muted: #4b5853;
+  --line: #dce3df;
+  --accent: #1a6b54;
+  --hero: #124539;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --theme-bg: #14120b;
-    --theme-fg: #edecec;
-    --theme-fg-02: #d7d6d5;
-    --theme-text: var(--theme-fg);
-    --theme-text-sec: color-mix(in oklab, var(--theme-fg) 60%, transparent);
-    --theme-text-ter: color-mix(in oklab, var(--theme-fg) 40%, transparent);
-    --theme-text-mid: color-mix(in oklab, var(--theme-fg) 50%, transparent);
-    --theme-border: color-mix(in oklab, var(--theme-fg) 10%, transparent);
-    --theme-border-02: color-mix(in oklab, var(--theme-fg) 14%, transparent);
-    --theme-border-03: color-mix(in oklab, var(--theme-fg) 28%, transparent);
-    --theme-card: #1b1913;
-    --theme-card-01: #1d1b15;
-    --theme-card-02: #201e18;
-    --theme-bg-hover: color-mix(in oklab, var(--theme-fg) 8%, transparent);
-    --theme-accent: #f54e00;
-    --theme-button-bg: var(--theme-fg);
-    --theme-button-text: var(--theme-bg);
+    --paper: #0d1311;
+    --ink: #eaf0ed;
+    --muted: #a5b2ac;
+    --line: #25302c;
+    --accent: #7fcfb2;
+    --hero: #14493c;
   }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-theme-bg: var(--theme-bg);
-  --color-theme-fg: var(--theme-fg);
-  --color-theme-text: var(--theme-text);
-  --color-theme-text-sec: var(--theme-text-sec);
-  --color-theme-text-ter: var(--theme-text-ter);
-  --color-theme-border: var(--theme-border);
-  --color-theme-border-02: var(--theme-border-02);
-  --color-theme-card: var(--theme-card);
-  --color-theme-accent: var(--theme-accent);
-  --font-sans: var(--font-cursor-sans);
-  --font-serif: var(--font-cursor-serif);
-  --font-mono: var(--font-cursor-mono);
-}
-
-html {
-  scroll-behavior: smooth;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-hero: var(--hero);
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--theme-bg);
-  color: var(--theme-text-sec);
-  font-family: var(--font-cursor-sans), ui-sans-serif, system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--theme-accent) 28%, transparent);
-  color: var(--theme-fg);
+  background: color-mix(in oklab, var(--accent) 25%, transparent);
 }
 
-.font-serif {
-  font-family: var(--font-cursor-serif), ui-serif, Georgia, Cambria, "Times New Roman",
-    Times, serif;
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
-.font-mono {
-  font-family: var(--font-cursor-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, monospace;
-}
-
-.page-shell {
+@utility page-shell {
   margin-inline: auto;
   width: 100%;
-  max-width: var(--max-width-prose);
-  padding-inline: var(--spacing-page-x);
-}
+  max-width: 66rem;
+  padding-inline: 1.25rem;
 
-@media (min-width: 640px) {
-  .page-shell {
-    --spacing-page-x: 1.5rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
   }
 }
 
-.section-rule {
-  border-top: 1px solid var(--theme-border);
-}
+/* Label column beside a content column; stacks on small screens. */
+@utility entry-grid {
+  display: grid;
+  gap: 1.5rem;
 
-.surface-panel {
-  background: var(--theme-card);
-  border: 1px solid var(--theme-border);
-  border-radius: 0.5rem;
-}
-
-.link-quiet {
-  color: var(--theme-text-sec);
-  text-underline-offset: 0.2em;
-  transition: color 150ms ease;
-}
-
-.link-quiet:hover {
-  color: var(--theme-fg);
+  @media (width >= 56rem) {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 4rem;
+  }
 }
