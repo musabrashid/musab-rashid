@@ -1,13 +1,15 @@
+import { LocalClock } from "@/components/LocalClock";
 import { profile } from "@/data/resume";
 
 export function Hero() {
   return (
     <header className="page-shell pt-16 sm:pt-20">
-      <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3">
+      <div className="flex items-baseline justify-between gap-4">
         <h1>{profile.name}</h1>
-        <p className="text-dim">{profile.location}</p>
+        <LocalClock />
       </div>
-      <p className="mt-6 px-1.5 text-dim sm:ml-[6.75rem]">{profile.title}</p>
+      <p className="mt-1 text-dim">{profile.title}</p>
+      <div className="mt-3 border-b border-rule" />
     </header>
   );
 }

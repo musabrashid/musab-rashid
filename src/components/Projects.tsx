@@ -1,20 +1,24 @@
 import { Emphasized } from "@/components/Emphasized";
-import { Line, Section } from "@/components/Section";
+import { Section } from "@/components/Section";
 import { projects } from "@/data/resume";
 
 export function Projects() {
   return (
     <Section id="projects" title="Projects">
-      <div className="space-y-5">
+      <ul className="-mx-1.5">
         {projects.map((project) => (
-          <div key={project.name}>
-            <Line aside={project.org}>{project.name}</Line>
-            <p className="mt-1 px-1.5 text-dim">
+          <li key={project.name} className="quiet-row px-1.5 py-[0.1875rem]">
+            <p>
+              <span>{project.name}</span>
+              <span className="quiet-comma text-dim">, </span>
+              <span className="quiet-note">{project.org}</span>
+            </p>
+            <p className="mt-1 text-dim">
               <Emphasized text={project.description} />
             </p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </Section>
   );
 }
