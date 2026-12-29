@@ -14,3 +14,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Content
 
 Resume copy lives in [`src/data/resume.ts`](src/data/resume.ts). Wrap text in `**double asterisks**` to bold it.
+
+## Hosting
+
+Cloudflare settings (domain, observability) live in [`cloudflare.config.ts`](cloudflare.config.ts). Each deploy applies them, so change them there rather than in the dashboard. Visitor stats come from Cloudflare Web Analytics, which is turned on for the domain and needs no code.

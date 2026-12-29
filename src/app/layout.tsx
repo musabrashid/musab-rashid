@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const sans = Schibsted_Grotesk({
@@ -38,8 +36,6 @@ export default function RootLayout({
     <html lang="en" className={sans.variable}>
       <body className="font-sans">
         {children}
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );
