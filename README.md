@@ -13,7 +13,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Content
 
-Resume copy lives in [`src/data/resume.ts`](src/data/resume.ts). Wrap text in `**double asterisks**` to bold it.
+Resume copy lives in [`src/data/resume.ts`](src/data/resume.ts). Wrap text in `**double asterisks**` to highlight it.
 
 ## Hosting
 

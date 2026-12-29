@@ -1,10 +1,10 @@
-/** Renders `**text**` in resume copy as bold. */
+/** Renders `**text**` in resume copy in the darker ink color. */
 export function Emphasized({ text }: { text: string }) {
   return text.split("**").map((part, i) =>
     i % 2 === 1 ? (
-      <strong key={i} className="font-semibold text-ink">
+      <span key={i} className="text-ink">
         {part}
-      </strong>
+      </span>
     ) : (
       part
     ),

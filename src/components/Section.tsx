@@ -10,33 +10,29 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="page-shell pt-16 sm:pt-24">
-      <h2 className="text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-        {title}
-      </h2>
-      <div className="mt-6 sm:mt-8">{children}</div>
+    <section id={id} className="page-shell pt-10">
+      <div className="section-grid">
+        <h2 className="text-dim sm:pt-[0.1875rem]">{title}</h2>
+        <div className="min-w-0">{children}</div>
+      </div>
     </section>
   );
 }
 
-export function Entry({
-  label,
-  sublabel,
+/** A row with its main text on the left and a quiet detail, such as dates, on the right. */
+export function Line({
   children,
+  aside,
 }: {
-  label: string;
-  sublabel?: string;
   children: ReactNode;
+  aside?: ReactNode;
 }) {
   return (
-    <article className="entry-grid border-t border-line py-8 sm:py-10">
-      <div className="self-start min-[56rem]:sticky min-[56rem]:top-8">
-        <h3 className="text-lg leading-snug font-semibold tracking-[-0.01em] text-balance">
-          {label}
-        </h3>
-        {sublabel ? <p className="mt-1 text-muted">{sublabel}</p> : null}
-      </div>
-      <div>{children}</div>
-    </article>
+    <div className="flex items-baseline justify-between gap-4 px-1.5">
+      <div className="min-w-0">{children}</div>
+      {aside ? (
+        <p className="shrink-0 text-dim tabular-nums">{aside}</p>
+      ) : null}
+    </div>
   );
 }
