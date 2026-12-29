@@ -1,6 +1,6 @@
 # Musab Rashid — Personal Site
 
-Single-page personal website based on my resume. Built with Next.js and Tailwind CSS, deployed to [Cloudflare Workers](https://musab-rashid.musabrashid.workers.dev) as a static export. Cloudflare builds and deploys every push to `main`.
+Single-page personal website based on my resume. Built with Next.js and Tailwind CSS, deployed to [Cloudflare Workers](https://musabrashid.com) as a static export. Cloudflare builds and deploys every push to `main`.
 
 ## Local development
 
