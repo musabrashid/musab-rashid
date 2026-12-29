@@ -77,3 +77,13 @@ body {
     background: var(--hover);
   }
 }
+
+/* Same hover wash as quiet links, for full-width rows such as role toggles. */
+@utility quiet-row {
+  border-radius: 3px;
+  transition: background-color 140ms ease;
+
+  &:hover {
+    background: var(--hover);
+  }
+}
