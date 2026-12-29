@@ -2,11 +2,24 @@
 @plugin "@tailwindcss/typography";
 
 :root {
-  color-scheme: only light;
+  color-scheme: light dark;
   --paper: #fdfdfc;
   --ink: #111111;
   --dim: rgb(0 0 0 / 0.42);
   --rule: rgb(0 0 0 / 0.13);
+  --selection: #ededed;
+  --focus: rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141413;
+    --ink: #f3f3f1;
+    --dim: rgb(255 255 255 / 0.52);
+    --rule: rgb(255 255 255 / 0.14);
+    --selection: #2c2c2a;
+    --focus: rgb(255 255 255 / 0.45);
+  }
 }
 
 @theme inline {
@@ -32,12 +45,12 @@ body {
 }
 
 ::selection {
-  background: #ededed;
+  background: var(--selection);
   color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid rgb(0 0 0 / 0.35);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 

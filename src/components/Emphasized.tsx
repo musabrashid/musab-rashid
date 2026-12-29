@@ -1,4 +1,4 @@
-/** Renders `**text**` in resume copy in the darker ink color. */
+/** Renders `**text**` in resume copy in the stronger ink color. */
 export function Emphasized({ text }: { text: string }) {
   return text.split("**").map((part, i) =>
     i % 2 === 1 ? (
