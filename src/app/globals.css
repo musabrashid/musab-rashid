@@ -100,10 +100,14 @@ body {
   .quiet-row:hover :is(.quiet-note, .quiet-comma),
   .quiet-link:hover :is(.quiet-note, .quiet-comma),
   .quiet-row:focus-visible :is(.quiet-note, .quiet-comma),
-  .quiet-link:focus-visible :is(.quiet-note, .quiet-comma),
-  .quiet-row[aria-expanded="true"] :is(.quiet-note, .quiet-comma) {
+  .quiet-link:focus-visible :is(.quiet-note, .quiet-comma) {
     color: var(--ink);
   }
+}
+
+/* Outside the hover query so an open role's title also stands out on touch screens. */
+.quiet-row[aria-expanded="true"] :is(.quiet-note, .quiet-comma) {
+  color: var(--ink);
 }
 
 /* Narrow screens: the role drops under the company, and the date stays on the first line. */
