@@ -67,6 +67,7 @@ export function startPaperPlane({
   let side: "left" | "right" = "left";
   let radius = 28;
   let target: Point = { x: 0, y: 0 };
+  let glideHeight = 0;
   let spin = 1;
   let turned = 0;
   let landing: Landing | null = null;
@@ -151,7 +152,7 @@ export function startPaperPlane({
   function glideTo(viewportY: number) {
     bringIntoReach();
     if (mode !== "glide") plane.speed = 0;
-    target = { x: edgeX(), y: window.scrollY + clamp(viewportY, 24, viewHeight - 24) };
+    glideHeight = clamp(viewportY, 24, viewHeight - 24);
     mode = "glide";
     row = null;
     landing = null;
@@ -251,10 +252,11 @@ export function startPaperPlane({
   }
 
   function stepGlide(dt: number) {
-    const gap = target.y - plane.y;
+    // Read the scroll position every frame: Safari can still be scrolling after its last scroll event.
+    const gap = window.scrollY + glideHeight - plane.y;
     plane.speed = clamp(plane.speed + (gap * 14 - plane.speed * 7.5) * dt, -700, 700);
     const y = plane.y + plane.speed * dt;
-    const sway = target.x + Math.sin(y / 46) * 2.5;
+    const sway = edgeX() + Math.sin(y / 46) * 2.5;
     const x = plane.x + (sway - plane.x) * Math.min(1, dt * 4);
     let heading = plane.heading;
     if (Math.abs(plane.speed) > 12) {
