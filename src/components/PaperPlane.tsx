@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { startPaperPlane } from "@/lib/paper-plane";
+import { PlaneGame } from "@/components/PlaneGame";
+import { startPaperPlane, type PaperPlaneControls } from "@/lib/paper-plane";
 
 /** A decorative plane that lands on section titles. With reduced motion it only appears beside opened roles. */
 export function PaperPlane() {
   const craftRef = useRef<SVGSVGElement>(null);
   const trailRef = useRef<HTMLCanvasElement>(null);
+  const controlsRef = useRef<PaperPlaneControls | null>(null);
 
   useEffect(() => {
     const craft = craftRef.current;
@@ -16,27 +18,35 @@ export function PaperPlane() {
     if (!craft || !trail || !column) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const start = () =>
-      startPaperPlane({ craft, trail, column, sections, still: reducedMotion.matches });
-    let stop = start();
-    const restart = () => {
-      stop();
-      stop = start();
+    const start = () => {
+      controlsRef.current?.stop();
+      controlsRef.current = startPaperPlane({
+        craft,
+        trail,
+        column,
+        sections,
+        still: reducedMotion.matches,
+      });
     };
-    reducedMotion.addEventListener("change", restart);
+    start();
+    reducedMotion.addEventListener("change", start);
     return () => {
-      reducedMotion.removeEventListener("change", restart);
-      stop();
+      reducedMotion.removeEventListener("change", start);
+      controlsRef.current?.stop();
+      controlsRef.current = null;
     };
   }, []);
 
   return (
-    <div aria-hidden="true" className="plane-sky">
-      <canvas ref={trailRef} className="plane-trail" />
-      <svg ref={craftRef} className="plane-craft" width="1" height="1">
-        <path />
-        <path />
-      </svg>
-    </div>
+    <>
+      <div aria-hidden="true" className="plane-sky">
+        <canvas ref={trailRef} className="plane-trail" />
+        <svg ref={craftRef} className="plane-craft" width="1" height="1">
+          <path />
+          <path />
+        </svg>
+      </div>
+      <PlaneGame plane={controlsRef} />
+    </>
   );
 }

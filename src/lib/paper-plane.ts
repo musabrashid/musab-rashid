@@ -1,3 +1,5 @@
+import { clamp, planeShape, wrapAngle, type Point, type Pose } from "@/lib/plane-shape";
+
 /** Bubbles from a role's button when that role opens, so the plane knows where to land. */
 export const ROLE_OPENED = "role-opened";
 
@@ -13,17 +15,19 @@ const NARROW_MARGIN = 84;
 const TAKEOFF_DISTANCE = 48;
 const FIRST_LINE_CENTER = 13;
 
-type Point = { x: number; y: number };
-type Pose = Point & { heading: number };
 type Mode = "rest" | "follow" | "glide" | "land";
 /** Somewhere to land: beside an opened role, or on top of a section's title. */
 type Berth = { kind: "role" | "title"; element: Element; section: Element | null; heading: number };
 type Landing = Pose & { scale: number; reach: number; progress: number; seconds: number };
 type Dash = { born: number; points: Point[] };
 
-const clamp = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(high, value));
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+export type PaperPlaneControls = {
+  /** Hides the plane and hands over its place on screen. */
+  pause: () => Pose | null;
+  /** Brings the plane back at a place on screen. */
+  resume: (from: Pose) => void;
+  stop: () => void;
+};
 
 /** A smooth path that leaves along `from.heading` and arrives along `to.heading`. */
 function flightPath(from: Pose, to: Pose, reach: number, t: number): Point {
@@ -56,10 +60,10 @@ export function startPaperPlane({
   column: Element;
   sections: Element[];
   still: boolean;
-}): () => void {
+}): PaperPlaneControls | null {
   const context = trail.getContext("2d");
   const [body, folds] = craft.querySelectorAll("path");
-  if (!context || !body || !folds) return () => {};
+  if (!context || !body || !folds) return null;
   const ink = context;
   const canHover = window.matchMedia("(any-hover: hover)");
 
@@ -87,6 +91,7 @@ export function startPaperPlane({
   let clock = 0;
   let previous = 0;
   let frame = 0;
+  let paused = false;
 
   function measure() {
     const width = document.documentElement.clientWidth;
@@ -174,7 +179,7 @@ export function startPaperPlane({
     settling = false;
     if (mode !== "follow") {
       const bearing = Math.atan2(target.y - plane.y, target.x - plane.x);
-      spin = wrap(bearing - plane.heading) >= 0 ? 1 : -1;
+      spin = wrapAngle(bearing - plane.heading) >= 0 ? 1 : -1;
       plane.speed = Math.max(Math.abs(plane.speed), 40);
     }
     mode = "follow";
@@ -276,7 +281,7 @@ export function startPaperPlane({
 
   function moveTo({ x, y }: Point, heading: number, dt: number) {
     const from = tail();
-    const turnRate = wrap(heading - plane.heading) / dt;
+    const turnRate = wrapAngle(heading - plane.heading) / dt;
     plane.x = x;
     plane.y = y;
     plane.heading = heading;
@@ -297,7 +302,7 @@ export function startPaperPlane({
     const cruise = stopping ? 0 : clamp(70 + (distance - radius) * 2.1, 76, 620);
     plane.speed += (cruise - plane.speed) * Math.min(1, dt * (stopping ? 2.4 : 3.6));
     const limit = Math.min(7, Math.max(plane.speed, 24) / (radius * 0.62));
-    const turn = clamp(wrap(course - plane.heading) * 7, -limit, limit) * dt;
+    const turn = clamp(wrapAngle(course - plane.heading) * 7, -limit, limit) * dt;
     const heading = plane.heading + turn;
     moveTo(
       {
@@ -319,7 +324,7 @@ export function startPaperPlane({
     let heading = plane.heading;
     if (Math.abs(plane.speed) > 12) {
       const course = Math.atan2(y - plane.y, x - plane.x);
-      heading += clamp(wrap(course - heading) * 8, -7, 7) * dt;
+      heading += clamp(wrapAngle(course - heading) * 8, -7, 7) * dt;
     }
     moveTo({ x, y }, heading, dt);
     if (Math.abs(plane.speed) < 2 && Math.abs(gap) < 1) rest();
@@ -341,14 +346,9 @@ export function startPaperPlane({
   }
 
   function draw() {
-    // Banking foreshortens the wing on the inside of the turn.
-    const inner = 7.5 * (1 - 0.62 * Math.max(0, plane.bank));
-    const outer = 7.5 * (1 - 0.62 * Math.max(0, -plane.bank));
-    body.setAttribute(
-      "d",
-      `M11 0L-8 ${-outer}L-5 -1.7L-8.5 0L-5 1.7L-8 ${inner}Z`,
-    );
-    folds.setAttribute("d", "M-5 -1.7L11 0L-5 1.7");
+    const shape = planeShape(plane.bank);
+    body.setAttribute("d", shape.body);
+    folds.setAttribute("d", shape.folds);
     craft.style.transform = `translate(${plane.x}px, ${plane.y}px) rotate(${plane.heading}rad) scale(${plane.scale})`;
 
     ink.clearRect(0, 0, viewWidth, viewHeight);
@@ -389,6 +389,7 @@ export function startPaperPlane({
     // After a touch scroll, WebKit reports a mouse move at the last tap even with no mouse attached.
     if (event.pointerType === "touch" || !canHover.matches) return;
     pointer = { x: event.clientX, y: event.clientY };
+    if (paused) return;
     const overText = pointer.x >= left && pointer.x <= right;
     if (berth) {
       takeoffFrom ??= pointer;
@@ -402,6 +403,7 @@ export function startPaperPlane({
   }
 
   function onScroll() {
+    if (paused) return;
     if (berth && currentSection() === berth.section && isOnScreen(berth)) return;
     if (pointer && !isNarrow()) followPointer(pointer);
     else glideTo(pointer ? pointer.y : readingHeight());
@@ -409,12 +411,13 @@ export function startPaperPlane({
   }
 
   function onRoleOpened({ target: element }: Event) {
-    if (!(element instanceof Element)) return;
+    if (paused || !(element instanceof Element)) return;
     landAt({ kind: "role", element, section: element.closest("section"), heading: Math.PI });
   }
 
   function onLayoutChange() {
     const resized = measure();
+    if (paused) return;
     if (mode === "rest") {
       if (berth) Object.assign(plane, berthPose(berth));
       else if (resized) {
@@ -451,15 +454,41 @@ export function startPaperPlane({
     waitToLand(true);
   }
 
-  return () => {
+  function halt() {
     cancelAnimationFrame(frame);
+    frame = 0;
     window.clearTimeout(landingTimer);
-    layout.disconnect();
-    document.removeEventListener(ROLE_OPENED, onRoleOpened);
-    window.removeEventListener("resize", onLayoutChange);
-    window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("scroll", onScroll);
+    waitingIn = null;
+    berth = null;
+    dashes = [];
+    rest();
     craft.style.visibility = "hidden";
     ink.clearRect(0, 0, viewWidth, viewHeight);
+  }
+
+  return {
+    pause() {
+      const shown = craft.style.visibility === "visible";
+      paused = true;
+      halt();
+      return shown ? { x: plane.x, y: plane.y - window.scrollY, heading: plane.heading } : null;
+    },
+    resume({ x, y, heading }) {
+      paused = false;
+      if (still) return;
+      Object.assign(plane, { x, y: y + window.scrollY, heading, bank: 0, scale: cruiseScale() });
+      craft.style.visibility = "visible";
+      if (isNarrow()) glideTo(readingHeight());
+      else followPointer({ x, y });
+      waitToLand(true);
+    },
+    stop() {
+      halt();
+      layout.disconnect();
+      document.removeEventListener(ROLE_OPENED, onRoleOpened);
+      window.removeEventListener("resize", onLayoutChange);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", onScroll);
+    },
   };
 }
