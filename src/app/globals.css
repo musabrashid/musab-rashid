@@ -7,6 +7,7 @@
   --ink: #111111;
   --dim: rgb(0 0 0 / 0.42);
   --rule: rgb(0 0 0 / 0.13);
+  --plane: rgb(0 0 0 / 0.6);
   --selection: #ededed;
   --focus: rgb(0 0 0 / 0.35);
 }
@@ -17,6 +18,7 @@
     --ink: #f3f3f1;
     --dim: rgb(255 255 255 / 0.52);
     --rule: rgb(255 255 255 / 0.14);
+    --plane: rgb(255 255 255 / 0.68);
     --selection: #2c2c2a;
     --focus: rgb(255 255 255 / 0.45);
   }
@@ -35,7 +37,8 @@ html {
 }
 
 body {
-  background: var(--paper);
+  position: relative;
+  min-height: 100dvh;
   color: var(--ink);
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -158,6 +161,145 @@ body {
   transition:
     grid-template-rows 0.62s cubic-bezier(0.22, 1, 0.36, 1),
     visibility;
+}
+
+.plane-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  color: var(--plane);
+  pointer-events: none;
+
+  @media print {
+    display: none;
+  }
+}
+
+.plane-trail {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+.plane-craft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  visibility: hidden;
+  transform-origin: 0 0;
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-linejoin: round;
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.game-button {
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--dim);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: color 140ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
+.game-toggle {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 20;
+
+  @media print {
+    display: none;
+  }
+}
+
+.game-field {
+  position: fixed;
+  z-index: 10;
+  display: none;
+  overflow: hidden;
+  outline: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--dim);
+  font-size: 0.75rem;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &[data-playing] {
+    display: block;
+  }
+
+  &[data-full] {
+    outline: 0;
+    border-radius: 0;
+  }
+}
+
+.game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--plane);
+  touch-action: none;
+}
+
+.game-score {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 1rem;
+  left: 1rem;
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.game-note {
+  position: absolute;
+  top: 62%;
+  right: 1rem;
+  left: 1rem;
+  text-align: center;
+  pointer-events: none;
+
+  .game-button {
+    pointer-events: auto;
+  }
+}
+
+div.game-note {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.game-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .game-keys {
+    display: none;
+  }
+
+  .game-touch {
+    display: inline;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
