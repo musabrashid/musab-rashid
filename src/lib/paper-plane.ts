@@ -1,7 +1,7 @@
 import { clamp, planeShape, wrapAngle, type Point, type Pose } from "@/lib/plane-shape";
 
-/** Bubbles from a role's button when that role opens, so the plane knows where to land. */
-export const ROLE_OPENED = "role-opened";
+/** Bubbles from an entry's button when that entry opens, so the plane knows where to land. */
+export const ENTRY_OPENED = "entry-opened";
 
 const TRAIL_SECONDS = 1.7;
 const DASH = 4;
@@ -16,8 +16,8 @@ const TAKEOFF_DISTANCE = 48;
 const FIRST_LINE_CENTER = 13;
 
 type Mode = "rest" | "follow" | "glide" | "land";
-/** Somewhere to land: beside an opened role, or on top of a section's title. */
-type Berth = { kind: "role" | "title"; element: Element; section: Element | null; heading: number };
+/** Somewhere to land: beside an opened entry, or on top of a section's title. */
+type Berth = { kind: "entry" | "title"; element: Element; section: Element | null; heading: number };
 type Landing = Pose & { scale: number; reach: number; progress: number; seconds: number };
 type Dash = { born: number; points: Point[] };
 
@@ -118,7 +118,7 @@ export function startPaperPlane({
   const edgeX = () => right + Math.min(margin / 2, 60);
 
   function berthPose({ kind, element, heading }: Berth): Pose {
-    if (kind === "role") {
+    if (kind === "entry") {
       const { top } = element.getBoundingClientRect();
       return {
         x: right + Math.min(margin * 0.6, 26),
@@ -410,9 +410,9 @@ export function startPaperPlane({
     waitToLand(true);
   }
 
-  function onRoleOpened({ target: element }: Event) {
+  function onEntryOpened({ target: element }: Event) {
     if (paused || !(element instanceof Element)) return;
-    landAt({ kind: "role", element, section: element.closest("section"), heading: Math.PI });
+    landAt({ kind: "entry", element, section: element.closest("section"), heading: Math.PI });
   }
 
   function onLayoutChange() {
@@ -430,7 +430,7 @@ export function startPaperPlane({
   }
 
   measure();
-  document.addEventListener(ROLE_OPENED, onRoleOpened);
+  document.addEventListener(ENTRY_OPENED, onEntryOpened);
   const layout = new ResizeObserver(onLayoutChange);
   layout.observe(document.body);
   window.addEventListener("resize", onLayoutChange);
@@ -485,7 +485,7 @@ export function startPaperPlane({
     stop() {
       halt();
       layout.disconnect();
-      document.removeEventListener(ROLE_OPENED, onRoleOpened);
+      document.removeEventListener(ENTRY_OPENED, onEntryOpened);
       window.removeEventListener("resize", onLayoutChange);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScroll);

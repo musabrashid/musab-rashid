@@ -102,21 +102,25 @@ export const experience: Experience[] = [
 export type Project = {
   name: string;
   org: string;
-  description: string;
+  bullets: string[];
 };
 
 export const projects: Project[] = [
   {
     name: "Material Handling and Delivery Optimization",
     org: "SpaceX",
-    description:
-      "Optimized site material handling for SpaceX by applying engineering principles and mathematics to a Python-based algorithm, analyzing supply chain data to boost **driver throughput by 23%** and ensure cost-effective, timely part delivery.",
+    bullets: [
+      "Optimized site material handling by applying engineering principles and mathematics to a Python-based algorithm.",
+      "Analyzed supply chain data to boost **driver throughput by 23%** and ensure cost-effective, timely part delivery.",
+    ],
   },
   {
     name: "Aggie Gym",
     org: "Texas A&M University",
-    description:
-      "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends, creating Power BI dashboards that **reduced overcrowding by 15%** and improved operational efficiency.",
+    bullets: [
+      "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends.",
+      "Created Power BI dashboards that **reduced overcrowding by 15%** and improved operational efficiency.",
+    ],
   },
 ];
 

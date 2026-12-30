@@ -108,40 +108,42 @@ body {
   }
 }
 
-/* Outside the hover query so an open role's title also stands out on touch screens. */
+/* Outside the hover query so an open entry's title also stands out on touch screens. */
 .quiet-row[aria-expanded="true"] :is(.quiet-note, .quiet-comma) {
   color: var(--ink);
 }
 
-/* Narrow screens: the role drops under the company, and the date stays on the first line. */
+/* Narrow screens: the note drops under the title, and the date stays on the first line. */
 @media (width < 40rem) {
-  .role-line {
+  .entry-line {
     position: relative;
+  }
+
+  .entry-line:has(.entry-when) {
     padding-right: 9.75rem;
   }
 
-  .role-when {
+  .entry-when {
     position: absolute;
     top: 0.1875rem;
     right: 0.375rem;
   }
 
-  .role-line .quiet-comma {
+  .entry-line .quiet-comma {
     display: none;
   }
 
-  .role-line .quiet-note {
+  .entry-line .quiet-note {
     display: block;
   }
 
-  .role-line > span:first-child,
-  .role-line > p:first-child {
+  .entry-line > span:first-child {
     min-width: 0;
     flex: 1 1 auto;
   }
 }
 
-.role-drop {
+.entry-drop {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
@@ -150,12 +152,12 @@ body {
     visibility 0.42s;
 }
 
-.role-drop > div {
+.entry-drop > div {
   min-height: 0;
   overflow: hidden;
 }
 
-.role-drop[data-open] {
+.entry-drop[data-open] {
   grid-template-rows: 1fr;
   visibility: visible;
   transition:
@@ -304,8 +306,8 @@ div.game-note {
 
 @media (prefers-reduced-motion: reduce) {
   .quiet-note,
-  .role-drop,
-  .role-drop[data-open] {
+  .entry-drop,
+  .entry-drop[data-open] {
     transition: none;
   }
 }

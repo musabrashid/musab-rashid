@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { PlaneGame } from "@/components/PlaneGame";
 import { startPaperPlane, type PaperPlaneControls } from "@/lib/paper-plane";
 
-/** A decorative plane that lands on section titles. With reduced motion it only appears beside opened roles. */
+/** A decorative plane that lands on section titles. With reduced motion it only appears beside opened entries. */
 export function PaperPlane() {
   const craftRef = useRef<SVGSVGElement>(null);
   const trailRef = useRef<HTMLCanvasElement>(null);
