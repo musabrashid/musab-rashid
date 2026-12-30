@@ -1,0 +1,401 @@
+/** Bubbles from a role's button when that role opens, so the plane knows where to land. */
+export const ROLE_OPENED = "role-opened";
+
+const TAU = Math.PI * 2;
+const TRAIL_SECONDS = 1.7;
+const DASH = 4;
+const GAP = 5;
+const LAPS_BEFORE_REST = 2;
+/** Margins narrower than this have no room to circle, so the plane slides along the edge instead. */
+const NARROW_MARGIN = 84;
+/** How far the mouse must move from the role it opened before the plane takes off again. */
+const TAKEOFF_DISTANCE = 48;
+const FIRST_LINE_CENTER = 13;
+
+type Point = { x: number; y: number };
+type Pose = Point & { heading: number };
+type Mode = "rest" | "follow" | "glide" | "land";
+type Landing = Pose & { reach: number; progress: number; seconds: number };
+type Dash = { born: number; points: Point[] };
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.max(low, Math.min(high, value));
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/** A smooth path that leaves along `from.heading` and arrives along `to.heading`. */
+function flightPath(from: Pose, to: Pose, reach: number, t: number): Point {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const a = 2 * t3 - 3 * t2 + 1;
+  const b = (t3 - 2 * t2 + t) * reach;
+  const c = 3 * t2 - 2 * t3;
+  const d = (t3 - t2) * reach;
+  return {
+    x: a * from.x + b * Math.cos(from.heading) + c * to.x + d * Math.cos(to.heading),
+    y: a * from.y + b * Math.sin(from.heading) + c * to.y + d * Math.sin(to.heading),
+  };
+}
+
+/**
+ * Flies `craft` around the margins beside `column`. The craft is positioned in page
+ * coordinates, so it scrolls natively with the role it landed beside. The trail canvas
+ * covers the viewport only.
+ */
+export function startPaperPlane({
+  craft,
+  trail,
+  column,
+  still,
+}: {
+  craft: SVGSVGElement;
+  trail: HTMLCanvasElement;
+  column: Element;
+  still: boolean;
+}): () => void {
+  const context = trail.getContext("2d");
+  const [body, folds] = craft.querySelectorAll("path");
+  if (!context || !body || !folds) return () => {};
+  const ink = context;
+
+  const plane = { x: 0, y: 0, heading: 0, speed: 0, bank: 0 };
+  let mode: Mode = "rest";
+  let viewWidth = 0;
+  let viewHeight = 0;
+  let left = 0;
+  let right = 0;
+  let margin = 0;
+  let side: "left" | "right" = "left";
+  let radius = 28;
+  let target: Point = { x: 0, y: 0 };
+  let spin = 1;
+  let turned = 0;
+  let landing: Landing | null = null;
+  let row: Element | null = null;
+  let pointer: Point | null = null;
+  let takeoffFrom: Point | null = null;
+  let dashes: Dash[] = [];
+  let travelled = 0;
+  let clock = 0;
+  let previous = 0;
+  let frame = 0;
+
+  function measure() {
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    const box = column.getBoundingClientRect();
+    left = box.left;
+    right = box.right;
+    margin = Math.max(0, width - right);
+    radius = clamp(margin / 2 - 26, 14, 30);
+    if (width === viewWidth && height === viewHeight) return false;
+    viewWidth = width;
+    viewHeight = height;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    trail.width = Math.round(width * ratio);
+    trail.height = Math.round(height * ratio);
+    trail.style.width = `${width}px`;
+    trail.style.height = `${height}px`;
+    ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return true;
+  }
+
+  const isNarrow = () => margin < NARROW_MARGIN;
+  const edgeX = () => right + Math.min(margin / 2, 60);
+
+  function besideRow(element: Element): Pose {
+    return {
+      x: right + Math.min(margin * 0.6, 26),
+      y: element.getBoundingClientRect().top + window.scrollY + FIRST_LINE_CENTER,
+      heading: Math.PI,
+    };
+  }
+
+  function besidePointer({ x, y }: Point): Point {
+    if (x < left) side = "left";
+    if (x > right) side = "right";
+    const pad = radius + 14;
+    const start = side === "left" ? 0 : right;
+    const end = side === "left" ? left : viewWidth;
+    const overText = x >= left && x <= right;
+    const nearText = Math.min(margin / 2, 90);
+    const wanted = overText ? (side === "left" ? left - nearText : right + nearText) : x;
+    return {
+      x: clamp(wanted, start + pad, end - pad),
+      y: window.scrollY + clamp(y, pad, viewHeight - pad),
+    };
+  }
+
+  /** After a long scroll, re-enter from the edge of the screen instead of crossing the whole page. */
+  function bringIntoReach() {
+    const y = clamp(plane.y, window.scrollY - 30, window.scrollY + viewHeight + 30);
+    if (y === plane.y) return;
+    plane.y = y;
+    travelled = DASH + GAP - 0.5;
+  }
+
+  function followPointer(at: Point) {
+    bringIntoReach();
+    target = besidePointer(at);
+    turned = 0;
+    if (mode !== "follow") {
+      const bearing = Math.atan2(target.y - plane.y, target.x - plane.x);
+      spin = wrap(bearing - plane.heading) >= 0 ? 1 : -1;
+      plane.speed = Math.max(Math.abs(plane.speed), 40);
+    }
+    mode = "follow";
+    row = null;
+    landing = null;
+    wake();
+  }
+
+  function glideTo(viewportY: number) {
+    bringIntoReach();
+    if (mode !== "glide") plane.speed = 0;
+    target = { x: edgeX(), y: window.scrollY + clamp(viewportY, 24, viewHeight - 24) };
+    mode = "glide";
+    row = null;
+    landing = null;
+    wake();
+  }
+
+  function landBeside(element: Element) {
+    row = element;
+    takeoffFrom = pointer;
+    const spot = besideRow(element);
+    if (still) {
+      Object.assign(plane, spot);
+      craft.style.visibility = "visible";
+      draw();
+      return;
+    }
+    bringIntoReach();
+    const distance = Math.hypot(spot.x - plane.x, spot.y - plane.y);
+    landing = {
+      x: plane.x,
+      y: plane.y,
+      heading: plane.heading,
+      reach: isNarrow()
+        ? clamp(distance * 0.5, 12, 40)
+        : plane.x > right
+          ? clamp(distance * 0.9, 36, 110)
+          : clamp(distance * 1.1, 70, 320),
+      progress: 0,
+      seconds: clamp(distance / 260, 1, 2.4),
+    };
+    mode = "land";
+    wake();
+  }
+
+  function rest() {
+    plane.speed = 0;
+    landing = null;
+    mode = "rest";
+  }
+
+  function layTrail(from: Point, to: Point) {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const steps = Math.ceil(length);
+    for (let step = 1; step <= steps; step += 1) {
+      const before = travelled % (DASH + GAP);
+      travelled += length / steps;
+      const now = travelled % (DASH + GAP);
+      const point = {
+        x: from.x + ((to.x - from.x) * step) / steps,
+        y: from.y + ((to.y - from.y) * step) / steps,
+      };
+      if (now < before || dashes.length === 0) dashes.push({ born: clock, points: [point] });
+      else if (now <= DASH) dashes[dashes.length - 1].points.push(point);
+    }
+  }
+
+  const tail = (): Point => ({
+    x: plane.x - Math.cos(plane.heading) * 9,
+    y: plane.y - Math.sin(plane.heading) * 9,
+  });
+
+  function moveTo({ x, y }: Point, heading: number, dt: number) {
+    const from = tail();
+    const turnRate = wrap(heading - plane.heading) / dt;
+    plane.x = x;
+    plane.y = y;
+    plane.heading = heading;
+    plane.bank += (clamp(turnRate / 4.2, -1, 1) - plane.bank) * Math.min(1, dt * 7);
+    layTrail(from, tail());
+  }
+
+  function stepFollow(dt: number) {
+    const dx = plane.x - target.x;
+    const dy = plane.y - target.y;
+    const distance = Math.hypot(dx, dy);
+    // Far away this points at the target; at `radius` it points along the circle around it.
+    const course =
+      Math.atan2(dy, dx) +
+      spin * (Math.PI / 2 + Math.atan((1.4 * (distance - radius)) / radius));
+    const near = distance < radius * 1.7;
+    const settling = near && turned > LAPS_BEFORE_REST * TAU;
+    const cruise = settling ? 0 : clamp(70 + (distance - radius) * 2.1, 76, 620);
+    plane.speed += (cruise - plane.speed) * Math.min(1, dt * (settling ? 2.4 : 3.6));
+    const limit = Math.min(7, Math.max(plane.speed, 24) / (radius * 0.62));
+    const turn = clamp(wrap(course - plane.heading) * 7, -limit, limit) * dt;
+    const heading = plane.heading + turn;
+    moveTo(
+      {
+        x: plane.x + Math.cos(heading) * plane.speed * dt,
+        y: plane.y + Math.sin(heading) * plane.speed * dt,
+      },
+      heading,
+      dt,
+    );
+    if (near) turned += Math.abs(turn);
+    if (settling && plane.speed < 3) rest();
+  }
+
+  function stepGlide(dt: number) {
+    const gap = target.y - plane.y;
+    plane.speed = clamp(plane.speed + (gap * 14 - plane.speed * 7.5) * dt, -700, 700);
+    const y = plane.y + plane.speed * dt;
+    const sway = target.x + Math.sin(y / 46) * 2.5;
+    const x = plane.x + (sway - plane.x) * Math.min(1, dt * 4);
+    let heading = plane.heading;
+    if (Math.abs(plane.speed) > 12) {
+      const course = Math.atan2(y - plane.y, x - plane.x);
+      heading += clamp(wrap(course - heading) * 8, -7, 7) * dt;
+    }
+    moveTo({ x, y }, heading, dt);
+    if (Math.abs(plane.speed) < 2 && Math.abs(gap) < 1) rest();
+  }
+
+  function stepLand(dt: number) {
+    if (!landing || !row) return rest();
+    landing.progress = Math.min(1, landing.progress + dt / landing.seconds);
+    const spot = besideRow(row);
+    const t = 1 - Math.pow(1 - landing.progress, 2.2);
+    const here = flightPath(landing, spot, landing.reach, t);
+    const ahead = flightPath(landing, spot, landing.reach, Math.min(1, t + 0.004));
+    const course =
+      t < 0.995 ? Math.atan2(ahead.y - here.y, ahead.x - here.x) : spot.heading;
+    moveTo(here, course, dt);
+    if (landing.progress === 1) rest();
+  }
+
+  function draw() {
+    // Banking foreshortens the wing on the inside of the turn.
+    const inner = 7.5 * (1 - 0.62 * Math.max(0, plane.bank));
+    const outer = 7.5 * (1 - 0.62 * Math.max(0, -plane.bank));
+    body.setAttribute(
+      "d",
+      `M11 0L-8 ${-outer}L-5 -1.7L-8.5 0L-5 1.7L-8 ${inner}Z`,
+    );
+    folds.setAttribute("d", "M-5 -1.7L11 0L-5 1.7");
+    const scale = isNarrow() ? 0.75 : 1.1;
+    craft.style.transform = `translate(${plane.x}px, ${plane.y}px) rotate(${plane.heading}rad) scale(${scale})`;
+
+    ink.clearRect(0, 0, viewWidth, viewHeight);
+    if (dashes.length === 0) return;
+    ink.lineCap = "round";
+    ink.lineWidth = 1;
+    ink.strokeStyle = getComputedStyle(trail).color;
+    for (const { born, points } of dashes) {
+      if (points.length < 2) continue;
+      ink.globalAlpha = clamp(1 - (clock - born) / TRAIL_SECONDS, 0, 1) * 0.7;
+      ink.beginPath();
+      for (const point of points) ink.lineTo(point.x, point.y - window.scrollY);
+      ink.stroke();
+    }
+  }
+
+  function tick(now: number) {
+    const dt = clamp((now - previous) / 1000, 0.001, 0.034);
+    previous = now;
+    clock += dt;
+    if (mode === "follow") stepFollow(dt);
+    else if (mode === "glide") stepGlide(dt);
+    else if (mode === "land") stepLand(dt);
+    else plane.bank *= 1 - Math.min(1, dt * 7);
+    dashes = dashes.filter((dash) => clock - dash.born < TRAIL_SECONDS);
+    draw();
+    const done = mode === "rest" && dashes.length === 0 && Math.abs(plane.bank) < 0.01;
+    frame = done ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    previous = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    if (row) {
+      takeoffFrom ??= pointer;
+      const moved = Math.hypot(pointer.x - takeoffFrom.x, pointer.y - takeoffFrom.y);
+      if (moved < TAKEOFF_DISTANCE) return;
+    }
+    if (isNarrow()) glideTo(pointer.y);
+    else followPointer(pointer);
+  }
+
+  function onScroll() {
+    if (row) {
+      const { top, bottom } = row.getBoundingClientRect();
+      if (pointer || (bottom > 0 && top < viewHeight)) return;
+    }
+    if (pointer && !isNarrow()) return followPointer(pointer);
+    const length = document.documentElement.scrollHeight - viewHeight;
+    const progress = length > 0 ? clamp(window.scrollY / length, 0, 1) : 0;
+    glideTo(pointer ? pointer.y : viewHeight * (0.25 + 0.5 * progress));
+  }
+
+  function onRoleOpened(event: Event) {
+    if (event.target instanceof Element) landBeside(event.target);
+  }
+
+  function onLayoutChange() {
+    const resized = measure();
+    if (mode === "rest") {
+      if (row) Object.assign(plane, besideRow(row));
+      else if (resized) {
+        plane.x = isNarrow()
+          ? edgeX()
+          : besidePointer({ x: plane.x, y: plane.y - window.scrollY }).x;
+      }
+    }
+    draw();
+  }
+
+  measure();
+  document.addEventListener(ROLE_OPENED, onRoleOpened);
+  const layout = new ResizeObserver(onLayoutChange);
+  layout.observe(document.body);
+  window.addEventListener("resize", onLayoutChange);
+
+  if (!still) {
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    if (isNarrow() || !window.matchMedia("(hover: hover)").matches) {
+      Object.assign(plane, { x: edgeX(), y: window.scrollY - 20, heading: Math.PI / 2 });
+      glideTo(viewHeight * 0.25);
+    } else {
+      Object.assign(plane, {
+        x: -14,
+        y: window.scrollY + viewHeight * 0.8,
+        heading: -0.6,
+        speed: 150,
+      });
+      followPointer({ x: left - Math.min(margin / 2, 90), y: viewHeight * 0.45 });
+    }
+    craft.style.visibility = "visible";
+  }
+
+  return () => {
+    cancelAnimationFrame(frame);
+    layout.disconnect();
+    document.removeEventListener(ROLE_OPENED, onRoleOpened);
+    window.removeEventListener("resize", onLayoutChange);
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("scroll", onScroll);
+    craft.style.visibility = "hidden";
+    ink.clearRect(0, 0, viewWidth, viewHeight);
+  };
+}

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Emphasized } from "@/components/Emphasized";
 import type { Role as RoleData } from "@/data/resume";
+import { ROLE_OPENED } from "@/lib/paper-plane";
 
 export function Role({ company, role }: { company: string; role: RoleData }) {
   const [open, setOpen] = useState(false);
@@ -15,7 +16,12 @@ export function Role({ company, role }: { company: string; role: RoleData }) {
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
+          onClick={(event) => {
+            if (!open) {
+              event.currentTarget.dispatchEvent(new CustomEvent(ROLE_OPENED, { bubbles: true }));
+            }
+            setOpen(!open);
+          }}
           className="quiet-row role-line flex w-full cursor-pointer items-start justify-between gap-4 px-1.5 py-[0.1875rem] text-left"
         >
           <span className="min-w-0">
