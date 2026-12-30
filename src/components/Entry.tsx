@@ -1,10 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Emphasized } from "@/components/Emphasized";
+import { holdInPlace } from "@/lib/hold-in-place";
 import { ENTRY_OPENED } from "@/lib/paper-plane";
 
-/** A line in a section that opens to show its bullets. */
+/** Slightly longer than the `.entry-drop` transitions. */
+const DROP_MILLISECONDS = 700;
+
+/** A line in a section that opens to show its bullets. Only one on the page is open at a time. */
 export function Entry({
   title,
   note,
@@ -17,18 +21,29 @@ export function Entry({
   bullets: string[];
 }) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const lastWord = note.lastIndexOf(" ") + 1;
+
+  useEffect(() => {
+    const closeForAnother = (event: Event) => {
+      if (event.target !== buttonRef.current) setOpen(false);
+    };
+    document.addEventListener(ENTRY_OPENED, closeForAnother);
+    return () => document.removeEventListener(ENTRY_OPENED, closeForAnother);
+  }, []);
 
   return (
     <div>
       <h3>
         <button
+          ref={buttonRef}
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={(event) => {
             if (!open) {
+              holdInPlace(event.currentTarget, DROP_MILLISECONDS);
               event.currentTarget.dispatchEvent(new CustomEvent(ENTRY_OPENED, { bubbles: true }));
             }
             setOpen(!open);

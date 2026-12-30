@@ -18,7 +18,7 @@ const FIRST_LINE_CENTER = 13;
 type Mode = "rest" | "follow" | "glide" | "land";
 /** Somewhere to land: beside an opened entry, or on top of a section's title. */
 type Berth = { kind: "entry" | "title"; element: Element; section: Element | null; heading: number };
-type Landing = Pose & { scale: number; reach: number; progress: number; seconds: number };
+type Landing = Pose & { spotY: number; scale: number; reach: number; progress: number; seconds: number };
 type Dash = { born: number; points: Point[] };
 
 export type PaperPlaneControls = {
@@ -221,6 +221,7 @@ export function startPaperPlane({
       x: plane.x,
       y: plane.y,
       heading: plane.heading,
+      spotY: spot.y,
       scale: plane.scale,
       reach,
       progress: 0,
@@ -334,6 +335,14 @@ export function startPaperPlane({
     if (!landing || !berth) return rest();
     landing.progress = Math.min(1, landing.progress + dt / landing.seconds);
     const spot = berthPose(berth);
+    // Another entry closing can move this one on the page mid-landing, so take the whole flight along.
+    const shift = spot.y - landing.spotY;
+    if (shift !== 0) {
+      landing.spotY = spot.y;
+      landing.y += shift;
+      plane.y += shift;
+      for (const { points } of dashes) for (const point of points) point.y += shift;
+    }
     const t = 1 - Math.pow(1 - landing.progress, 2.2);
     const finalScale = berth.kind === "title" ? LANDED_SCALE : cruiseScale();
     plane.scale = landing.scale + (finalScale - landing.scale) * t;
@@ -404,7 +413,10 @@ export function startPaperPlane({
 
   function onScroll() {
     if (paused) return;
-    if (berth && currentSection() === berth.section && isOnScreen(berth)) return;
+    if (berth && isOnScreen(berth)) {
+      const landingOnEntry = mode === "land" && berth.kind === "entry";
+      if (landingOnEntry || currentSection() === berth.section) return;
+    }
     if (pointer && !isNarrow()) followPointer(pointer);
     else glideTo(pointer ? pointer.y : readingHeight());
     waitToLand(true);
