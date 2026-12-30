@@ -56,6 +56,7 @@ export function startPaperPlane({
   const [body, folds] = craft.querySelectorAll("path");
   if (!context || !body || !folds) return () => {};
   const ink = context;
+  const canHover = window.matchMedia("(any-hover: hover)");
 
   const plane = { x: 0, y: 0, heading: 0, speed: 0, bank: 0 };
   let mode: Mode = "rest";
@@ -252,7 +253,6 @@ export function startPaperPlane({
   }
 
   function stepGlide(dt: number) {
-    // Read the scroll position every frame: Safari can still be scrolling after its last scroll event.
     const gap = window.scrollY + glideHeight - plane.y;
     plane.speed = clamp(plane.speed + (gap * 14 - plane.speed * 7.5) * dt, -700, 700);
     const y = plane.y + plane.speed * dt;
@@ -327,7 +327,8 @@ export function startPaperPlane({
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerType === "touch") return;
+    // After a touch scroll, WebKit reports a mouse move at the last tap even with no mouse attached.
+    if (event.pointerType === "touch" || !canHover.matches) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (row) {
       takeoffFrom ??= pointer;
@@ -375,7 +376,7 @@ export function startPaperPlane({
   if (!still) {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
-    if (isNarrow() || !window.matchMedia("(hover: hover)").matches) {
+    if (isNarrow() || !canHover.matches) {
       Object.assign(plane, { x: edgeX(), y: window.scrollY - 20, heading: Math.PI / 2 });
       glideTo(viewHeight * 0.25);
     } else {
