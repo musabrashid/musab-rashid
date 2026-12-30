@@ -192,6 +192,10 @@ body {
   fill: var(--paper);
   stroke: currentColor;
   stroke-linejoin: round;
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

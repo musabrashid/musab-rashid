@@ -1,21 +1,24 @@
 /** Bubbles from a role's button when that role opens, so the plane knows where to land. */
 export const ROLE_OPENED = "role-opened";
 
-const TAU = Math.PI * 2;
 const TRAIL_SECONDS = 1.7;
 const DASH = 4;
 const GAP = 5;
-const LAPS_BEFORE_REST = 2;
+/** How long someone stays in one section before the plane lands on its title. */
+const LANDING_DELAY = 2000;
+const LANDED_SCALE = 0.55;
 /** Margins narrower than this have no room to circle, so the plane slides along the edge instead. */
 const NARROW_MARGIN = 84;
-/** How far the mouse must move from the role it opened before the plane takes off again. */
+/** How far the mouse must move into the margin before a landed plane takes off again. */
 const TAKEOFF_DISTANCE = 48;
 const FIRST_LINE_CENTER = 13;
 
 type Point = { x: number; y: number };
 type Pose = Point & { heading: number };
 type Mode = "rest" | "follow" | "glide" | "land";
-type Landing = Pose & { reach: number; progress: number; seconds: number };
+/** Somewhere to land: beside an opened role, or on top of a section's title. */
+type Berth = { kind: "role" | "title"; element: Element; section: Element | null; heading: number };
+type Landing = Pose & { scale: number; reach: number; progress: number; seconds: number };
 type Dash = { born: number; points: Point[] };
 
 const clamp = (value: number, low: number, high: number) =>
@@ -38,18 +41,20 @@ function flightPath(from: Pose, to: Pose, reach: number, t: number): Point {
 
 /**
  * Flies `craft` around the margins beside `column`. The craft is positioned in page
- * coordinates, so it scrolls natively with the role it landed beside. The trail canvas
- * covers the viewport only.
+ * coordinates, so it scrolls natively with whatever it landed on. The trail canvas covers
+ * the viewport only.
  */
 export function startPaperPlane({
   craft,
   trail,
   column,
+  sections,
   still,
 }: {
   craft: SVGSVGElement;
   trail: HTMLCanvasElement;
   column: Element;
+  sections: Element[];
   still: boolean;
 }): () => void {
   const context = trail.getContext("2d");
@@ -58,7 +63,7 @@ export function startPaperPlane({
   const ink = context;
   const canHover = window.matchMedia("(any-hover: hover)");
 
-  const plane = { x: 0, y: 0, heading: 0, speed: 0, bank: 0 };
+  const plane = { x: 0, y: 0, heading: 0, speed: 0, bank: 0, scale: 1.1 };
   let mode: Mode = "rest";
   let viewWidth = 0;
   let viewHeight = 0;
@@ -70,9 +75,11 @@ export function startPaperPlane({
   let target: Point = { x: 0, y: 0 };
   let glideHeight = 0;
   let spin = 1;
-  let turned = 0;
+  let settling = false;
   let landing: Landing | null = null;
-  let row: Element | null = null;
+  let berth: Berth | null = null;
+  let waitingIn: Element | null = null;
+  let landingTimer = 0;
   let pointer: Point | null = null;
   let takeoffFrom: Point | null = null;
   let dashes: Dash[] = [];
@@ -102,14 +109,40 @@ export function startPaperPlane({
   }
 
   const isNarrow = () => margin < NARROW_MARGIN;
+  const cruiseScale = () => (isNarrow() ? 0.75 : 1.1);
   const edgeX = () => right + Math.min(margin / 2, 60);
 
-  function besideRow(element: Element): Pose {
-    return {
-      x: right + Math.min(margin * 0.6, 26),
-      y: element.getBoundingClientRect().top + window.scrollY + FIRST_LINE_CENTER,
-      heading: Math.PI,
-    };
+  function berthPose({ kind, element, heading }: Berth): Pose {
+    if (kind === "role") {
+      const { top } = element.getBoundingClientRect();
+      return {
+        x: right + Math.min(margin * 0.6, 26),
+        y: top + window.scrollY + FIRST_LINE_CENTER,
+        heading,
+      };
+    }
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    const box = words.getBoundingClientRect();
+    return { x: box.left + 6, y: box.top + window.scrollY - 6, heading };
+  }
+
+  const isOnScreen = (at: Berth) => {
+    const y = berthPose(at).y - window.scrollY;
+    return y > 8 && y < viewHeight - 8;
+  };
+
+  /** Where on the screen a reader without a mouse is looking: near the top at first, lower towards the end. */
+  function readingHeight() {
+    const length = document.documentElement.scrollHeight - viewHeight;
+    const progress = length > 0 ? clamp(window.scrollY / length, 0, 1) : 0;
+    return viewHeight * (0.25 + 0.55 * progress);
+  }
+
+  function currentSection(): Element | null {
+    const y = pointer ? pointer.y : readingHeight();
+    const above = sections.filter((section) => section.getBoundingClientRect().top <= y);
+    return above.at(-1) ?? sections[0] ?? null;
   }
 
   function besidePointer({ x, y }: Point): Point {
@@ -138,14 +171,14 @@ export function startPaperPlane({
   function followPointer(at: Point) {
     bringIntoReach();
     target = besidePointer(at);
-    turned = 0;
+    settling = false;
     if (mode !== "follow") {
       const bearing = Math.atan2(target.y - plane.y, target.x - plane.x);
       spin = wrap(bearing - plane.heading) >= 0 ? 1 : -1;
       plane.speed = Math.max(Math.abs(plane.speed), 40);
     }
     mode = "follow";
-    row = null;
+    berth = null;
     landing = null;
     wake();
   }
@@ -155,37 +188,63 @@ export function startPaperPlane({
     if (mode !== "glide") plane.speed = 0;
     glideHeight = clamp(viewportY, 24, viewHeight - 24);
     mode = "glide";
-    row = null;
+    berth = null;
     landing = null;
     wake();
   }
 
-  function landBeside(element: Element) {
-    row = element;
+  function landAt(place: Berth) {
+    window.clearTimeout(landingTimer);
+    waitingIn = null;
+    berth = place;
     takeoffFrom = pointer;
-    const spot = besideRow(element);
+    const spot = berthPose(place);
     if (still) {
-      Object.assign(plane, spot);
+      Object.assign(plane, spot, { scale: cruiseScale() });
       craft.style.visibility = "visible";
       draw();
       return;
     }
     bringIntoReach();
     const distance = Math.hypot(spot.x - plane.x, spot.y - plane.y);
+    const onTitle = place.kind === "title";
+    let reach = clamp(distance * 1.1, 70, 320);
+    if (onTitle) reach = clamp(distance * 0.9, 24, 240);
+    else if (isNarrow()) reach = clamp(distance * 0.5, 12, 40);
+    else if (plane.x > right) reach = clamp(distance * 0.9, 36, 110);
     landing = {
       x: plane.x,
       y: plane.y,
       heading: plane.heading,
-      reach: isNarrow()
-        ? clamp(distance * 0.5, 12, 40)
-        : plane.x > right
-          ? clamp(distance * 0.9, 36, 110)
-          : clamp(distance * 1.1, 70, 320),
+      scale: plane.scale,
+      reach,
       progress: 0,
-      seconds: clamp(distance / 260, 1, 2.4),
+      seconds: onTitle ? clamp(distance / 170, 1.5, 3) : clamp(distance / 260, 1, 2.4),
     };
     mode = "land";
     wake();
+  }
+
+  /**
+   * Lands on the current section's title once the reader has stayed there long enough.
+   * `restart` starts the wait over even if the section hasn't changed.
+   */
+  function waitToLand(restart: boolean) {
+    const section = currentSection();
+    if (!restart && waitingIn === section) return;
+    window.clearTimeout(landingTimer);
+    waitingIn = section;
+    landingTimer = window.setTimeout(() => {
+      waitingIn = null;
+      const title = section?.querySelector("h2");
+      if (section && title) {
+        const place: Berth = { kind: "title", element: title, section, heading: 0 };
+        // Come in from whichever side the plane is on, so it never has to turn over the text.
+        if (plane.x > berthPose(place).x) place.heading = Math.PI;
+        if (isOnScreen(place)) return landAt(place);
+      }
+      settling = true;
+    }, LANDING_DELAY);
   }
 
   function rest() {
@@ -211,8 +270,8 @@ export function startPaperPlane({
   }
 
   const tail = (): Point => ({
-    x: plane.x - Math.cos(plane.heading) * 9,
-    y: plane.y - Math.sin(plane.heading) * 9,
+    x: plane.x - Math.cos(plane.heading) * 8 * plane.scale,
+    y: plane.y - Math.sin(plane.heading) * 8 * plane.scale,
   });
 
   function moveTo({ x, y }: Point, heading: number, dt: number) {
@@ -222,6 +281,7 @@ export function startPaperPlane({
     plane.y = y;
     plane.heading = heading;
     plane.bank += (clamp(turnRate / 4.2, -1, 1) - plane.bank) * Math.min(1, dt * 7);
+    if (mode !== "land") plane.scale += (cruiseScale() - plane.scale) * Math.min(1, dt * 3);
     layTrail(from, tail());
   }
 
@@ -233,10 +293,9 @@ export function startPaperPlane({
     const course =
       Math.atan2(dy, dx) +
       spin * (Math.PI / 2 + Math.atan((1.4 * (distance - radius)) / radius));
-    const near = distance < radius * 1.7;
-    const settling = near && turned > LAPS_BEFORE_REST * TAU;
-    const cruise = settling ? 0 : clamp(70 + (distance - radius) * 2.1, 76, 620);
-    plane.speed += (cruise - plane.speed) * Math.min(1, dt * (settling ? 2.4 : 3.6));
+    const stopping = settling && distance < radius * 1.7;
+    const cruise = stopping ? 0 : clamp(70 + (distance - radius) * 2.1, 76, 620);
+    plane.speed += (cruise - plane.speed) * Math.min(1, dt * (stopping ? 2.4 : 3.6));
     const limit = Math.min(7, Math.max(plane.speed, 24) / (radius * 0.62));
     const turn = clamp(wrap(course - plane.heading) * 7, -limit, limit) * dt;
     const heading = plane.heading + turn;
@@ -248,8 +307,7 @@ export function startPaperPlane({
       heading,
       dt,
     );
-    if (near) turned += Math.abs(turn);
-    if (settling && plane.speed < 3) rest();
+    if (stopping && plane.speed < 3) rest();
   }
 
   function stepGlide(dt: number) {
@@ -268,10 +326,12 @@ export function startPaperPlane({
   }
 
   function stepLand(dt: number) {
-    if (!landing || !row) return rest();
+    if (!landing || !berth) return rest();
     landing.progress = Math.min(1, landing.progress + dt / landing.seconds);
-    const spot = besideRow(row);
+    const spot = berthPose(berth);
     const t = 1 - Math.pow(1 - landing.progress, 2.2);
+    const finalScale = berth.kind === "title" ? LANDED_SCALE : cruiseScale();
+    plane.scale = landing.scale + (finalScale - landing.scale) * t;
     const here = flightPath(landing, spot, landing.reach, t);
     const ahead = flightPath(landing, spot, landing.reach, Math.min(1, t + 0.004));
     const course =
@@ -289,8 +349,7 @@ export function startPaperPlane({
       `M11 0L-8 ${-outer}L-5 -1.7L-8.5 0L-5 1.7L-8 ${inner}Z`,
     );
     folds.setAttribute("d", "M-5 -1.7L11 0L-5 1.7");
-    const scale = isNarrow() ? 0.75 : 1.1;
-    craft.style.transform = `translate(${plane.x}px, ${plane.y}px) rotate(${plane.heading}rad) scale(${scale})`;
+    craft.style.transform = `translate(${plane.x}px, ${plane.y}px) rotate(${plane.heading}rad) scale(${plane.scale})`;
 
     ink.clearRect(0, 0, viewWidth, viewHeight);
     if (dashes.length === 0) return;
@@ -330,34 +389,34 @@ export function startPaperPlane({
     // After a touch scroll, WebKit reports a mouse move at the last tap even with no mouse attached.
     if (event.pointerType === "touch" || !canHover.matches) return;
     pointer = { x: event.clientX, y: event.clientY };
-    if (row) {
+    const overText = pointer.x >= left && pointer.x <= right;
+    if (berth) {
       takeoffFrom ??= pointer;
       const moved = Math.hypot(pointer.x - takeoffFrom.x, pointer.y - takeoffFrom.y);
-      if (moved < TAKEOFF_DISTANCE) return;
+      if (currentSection() === berth.section && (overText || moved < TAKEOFF_DISTANCE)) return;
     }
     if (isNarrow()) glideTo(pointer.y);
     else followPointer(pointer);
+    // Over text any stay in the section counts. In the margin the mouse has to stop first.
+    waitToLand(!overText);
   }
 
   function onScroll() {
-    if (row) {
-      const { top, bottom } = row.getBoundingClientRect();
-      if (pointer || (bottom > 0 && top < viewHeight)) return;
-    }
-    if (pointer && !isNarrow()) return followPointer(pointer);
-    const length = document.documentElement.scrollHeight - viewHeight;
-    const progress = length > 0 ? clamp(window.scrollY / length, 0, 1) : 0;
-    glideTo(pointer ? pointer.y : viewHeight * (0.25 + 0.5 * progress));
+    if (berth && currentSection() === berth.section && isOnScreen(berth)) return;
+    if (pointer && !isNarrow()) followPointer(pointer);
+    else glideTo(pointer ? pointer.y : readingHeight());
+    waitToLand(true);
   }
 
-  function onRoleOpened(event: Event) {
-    if (event.target instanceof Element) landBeside(event.target);
+  function onRoleOpened({ target: element }: Event) {
+    if (!(element instanceof Element)) return;
+    landAt({ kind: "role", element, section: element.closest("section"), heading: Math.PI });
   }
 
   function onLayoutChange() {
     const resized = measure();
     if (mode === "rest") {
-      if (row) Object.assign(plane, besideRow(row));
+      if (berth) Object.assign(plane, berthPose(berth));
       else if (resized) {
         plane.x = isNarrow()
           ? edgeX()
@@ -389,10 +448,12 @@ export function startPaperPlane({
       followPointer({ x: left - Math.min(margin / 2, 90), y: viewHeight * 0.45 });
     }
     craft.style.visibility = "visible";
+    waitToLand(true);
   }
 
   return () => {
     cancelAnimationFrame(frame);
+    window.clearTimeout(landingTimer);
     layout.disconnect();
     document.removeEventListener(ROLE_OPENED, onRoleOpened);
     window.removeEventListener("resize", onLayoutChange);

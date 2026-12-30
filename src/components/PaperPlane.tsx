@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { startPaperPlane } from "@/lib/paper-plane";
 
-/** A decorative plane in the page margins. With reduced motion it only appears beside opened roles. */
+/** A decorative plane that lands on section titles. With reduced motion it only appears beside opened roles. */
 export function PaperPlane() {
   const craftRef = useRef<SVGSVGElement>(null);
   const trailRef = useRef<HTMLCanvasElement>(null);
@@ -12,11 +12,12 @@ export function PaperPlane() {
     const craft = craftRef.current;
     const trail = trailRef.current;
     const column = document.querySelector("#experience .section-grid");
+    const sections = Array.from(document.querySelectorAll("section"));
     if (!craft || !trail || !column) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const start = () =>
-      startPaperPlane({ craft, trail, column, still: reducedMotion.matches });
+      startPaperPlane({ craft, trail, column, sections, still: reducedMotion.matches });
     let stop = start();
     const restart = () => {
       stop();
