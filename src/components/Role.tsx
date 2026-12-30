@@ -46,7 +46,7 @@ export function Role({ company, role }: { company: string; role: RoleData }) {
         aria-hidden={!open}
       >
         <div>
-          <ul className="space-y-2 px-1.5 pt-1 pb-2 text-dim">
+          <ul className="mt-2 mr-1.5 mb-5 ml-1.5 space-y-3 border-l border-rule pl-4 text-dim">
             {role.bullets.map((bullet) => (
               <li key={bullet}>
                 <Emphasized text={bullet} />
