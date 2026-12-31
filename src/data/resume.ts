@@ -1,3 +1,5 @@
+import type { LogoName } from "@/components/Logo";
+
 export const profile = {
   name: "Musab Rashid",
   title: "Senior Product Analyst",
@@ -16,6 +18,7 @@ export type Role = {
 
 export type Experience = {
   company: string;
+  logo: LogoName;
   location: string;
   roles: Role[];
 };
@@ -23,6 +26,7 @@ export type Experience = {
 export const experience: Experience[] = [
   {
     company: "United Airlines",
+    logo: "united",
     location: "Chicago, IL",
     roles: [
       {
@@ -62,6 +66,7 @@ export const experience: Experience[] = [
   },
   {
     company: "fabric",
+    logo: "fabric",
     location: "Seattle, WA",
     roles: [
       {
@@ -85,6 +90,7 @@ export const experience: Experience[] = [
   },
   {
     company: "Texas A&M University College of Engineering",
+    logo: "texasAM",
     location: "College Station, TX",
     roles: [
       {
@@ -102,6 +108,7 @@ export const experience: Experience[] = [
 export type Project = {
   name: string;
   org: string;
+  logo: LogoName;
   bullets: string[];
 };
 
@@ -109,6 +116,7 @@ export const projects: Project[] = [
   {
     name: "Material Handling and Delivery Optimization",
     org: "SpaceX",
+    logo: "spacex",
     bullets: [
       "Optimized site material handling by applying engineering principles and mathematics to a Python-based algorithm.",
       "Analyzed supply chain data to boost **driver throughput by 23%** and ensure cost-effective, timely part delivery.",
@@ -117,6 +125,7 @@ export const projects: Project[] = [
   {
     name: "Aggie Gym",
     org: "Texas A&M University",
+    logo: "texasAM",
     bullets: [
       "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends.",
       "Created Power BI dashboards that **reduced overcrowding by 15%** and improved operational efficiency.",
@@ -124,8 +133,17 @@ export const projects: Project[] = [
   },
 ];
 
-export const education = {
+export const education: {
+  school: string;
+  logo: LogoName;
+  location: string;
+  degree: string;
+  end: string;
+  certifications: string[];
+  coursework: string[];
+} = {
   school: "Texas A&M University",
+  logo: "texasAM",
   location: "College Station, TX",
   degree: "B.S. in Industrial & Systems Engineering",
   end: "May 2023",
