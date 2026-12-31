@@ -1,6 +1,6 @@
 export const profile = {
   name: "Musab Rashid",
-  title: "Senior Product Analyst · Digital Insights",
+  title: "Senior Product Analyst",
   location: "Chicago, IL",
   email: "musabrashid@gmail.com",
   phone: "(713) 724-6329",
