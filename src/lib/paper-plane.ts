@@ -8,7 +8,7 @@ const DASH = 4;
 const GAP = 5;
 const FLAKE_SECONDS = 2.8;
 /** Distance flown between snowflakes. */
-const FLAKE_SPACING = 30;
+const FLAKE_SPACING = 44;
 /** How long someone stays in one section before the plane lands on its title. */
 const LANDING_DELAY = 2000;
 const LANDED_SCALE = 0.55;
@@ -291,10 +291,10 @@ export function startPaperPlane({
 
   function flakeAt({ x, y }: Point): Flake {
     return {
-      x: x + (Math.random() - 0.5) * 8,
-      y: y + (Math.random() - 0.5) * 8,
+      x: x + (Math.random() - 0.5) * 16,
+      y: y + (Math.random() - 0.5) * 16,
       born: clock,
-      size: 2 + Math.random() * 1.4,
+      size: 3.2 + Math.random() * 1.6,
       drift: (Math.random() - 0.5) * 8,
       fall: 10 + Math.random() * 8,
       turn: Math.random() * Math.PI,
