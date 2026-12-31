@@ -12,13 +12,16 @@ const sans = Inter({
 const description = "Personal site of Musab Rashid.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://musabrashid.com"),
   title: profile.name,
   description,
   openGraph: {
     title: profile.name,
     description,
     type: "website",
+    url: "/",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

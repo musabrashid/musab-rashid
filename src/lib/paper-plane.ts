@@ -6,6 +6,9 @@ export const ENTRY_OPENED = "entry-opened";
 const TRAIL_SECONDS = 1.7;
 const DASH = 4;
 const GAP = 5;
+const FLAKE_SECONDS = 2.8;
+/** Distance flown between snowflakes. */
+const FLAKE_SPACING = 44;
 /** How long someone stays in one section before the plane lands on its title. */
 const LANDING_DELAY = 2000;
 const LANDED_SCALE = 0.55;
@@ -20,6 +23,7 @@ type Mode = "rest" | "follow" | "glide" | "land";
 type Berth = { kind: "entry" | "title"; element: Element; section: Element | null; heading: number };
 type Landing = Pose & { spotY: number; scale: number; reach: number; progress: number; seconds: number };
 type Dash = { born: number; points: Point[] };
+type Flake = Point & { born: number; size: number; drift: number; fall: number; turn: number };
 
 export type PaperPlaneControls = {
   /** Hides the plane and hands over its place on screen. */
@@ -54,12 +58,15 @@ export function startPaperPlane({
   column,
   sections,
   still,
+  isSnowing,
 }: {
   craft: SVGSVGElement;
   trail: HTMLCanvasElement;
   column: Element;
   sections: Element[];
   still: boolean;
+  /** While this is true, the plane leaves snowflakes along its trail. */
+  isSnowing: () => boolean;
 }): PaperPlaneControls | null {
   const context = trail.getContext("2d");
   const [body, folds] = craft.querySelectorAll("path");
@@ -87,6 +94,8 @@ export function startPaperPlane({
   let pointer: Point | null = null;
   let takeoffFrom: Point | null = null;
   let dashes: Dash[] = [];
+  let flakes: Flake[] = [];
+  let untilFlake = FLAKE_SPACING;
   let travelled = 0;
   let clock = 0;
   let previous = 0;
@@ -273,6 +282,39 @@ export function startPaperPlane({
       if (now < before || dashes.length === 0) dashes.push({ born: clock, points: [point] });
       else if (now <= DASH) dashes[dashes.length - 1].points.push(point);
     }
+    untilFlake -= length;
+    if (untilFlake <= 0) {
+      untilFlake = FLAKE_SPACING * (0.7 + Math.random() * 0.6);
+      if (isSnowing()) flakes.push(flakeAt(to));
+    }
+  }
+
+  function flakeAt({ x, y }: Point): Flake {
+    return {
+      x: x + (Math.random() - 0.5) * 16,
+      y: y + (Math.random() - 0.5) * 16,
+      born: clock,
+      size: 3.2 + Math.random() * 1.6,
+      drift: (Math.random() - 0.5) * 8,
+      fall: 10 + Math.random() * 8,
+      turn: Math.random() * Math.PI,
+    };
+  }
+
+  function drawFlake({ x, y, born, size, drift, fall, turn }: Flake) {
+    const age = clock - born;
+    const centerX = x + drift * age;
+    const centerY = y + fall * age - window.scrollY;
+    ink.globalAlpha = clamp(1 - age / FLAKE_SECONDS, 0, 1) * 0.9;
+    ink.beginPath();
+    for (let arm = 0; arm < 3; arm += 1) {
+      const angle = turn + age * 0.5 + (arm * Math.PI) / 3;
+      const dx = Math.cos(angle) * size;
+      const dy = Math.sin(angle) * size;
+      ink.moveTo(centerX - dx, centerY - dy);
+      ink.lineTo(centerX + dx, centerY + dy);
+    }
+    ink.stroke();
   }
 
   const tail = (): Point => ({
@@ -342,6 +384,7 @@ export function startPaperPlane({
       landing.y += shift;
       plane.y += shift;
       for (const { points } of dashes) for (const point of points) point.y += shift;
+      for (const flake of flakes) flake.y += shift;
     }
     const t = 1 - Math.pow(1 - landing.progress, 2.2);
     const finalScale = berth.kind === "title" ? LANDED_SCALE : cruiseScale();
@@ -361,7 +404,7 @@ export function startPaperPlane({
     craft.style.transform = `translate(${plane.x}px, ${plane.y}px) rotate(${plane.heading}rad) scale(${plane.scale})`;
 
     ink.clearRect(0, 0, viewWidth, viewHeight);
-    if (dashes.length === 0) return;
+    if (dashes.length === 0 && flakes.length === 0) return;
     ink.lineCap = "round";
     ink.lineWidth = 1;
     ink.strokeStyle = getComputedStyle(trail).color;
@@ -372,6 +415,7 @@ export function startPaperPlane({
       for (const point of points) ink.lineTo(point.x, point.y - window.scrollY);
       ink.stroke();
     }
+    flakes.forEach(drawFlake);
   }
 
   function tick(now: number) {
@@ -383,8 +427,10 @@ export function startPaperPlane({
     else if (mode === "land") stepLand(dt);
     else plane.bank *= 1 - Math.min(1, dt * 7);
     dashes = dashes.filter((dash) => clock - dash.born < TRAIL_SECONDS);
+    flakes = flakes.filter((flake) => clock - flake.born < FLAKE_SECONDS);
     draw();
-    const done = mode === "rest" && dashes.length === 0 && Math.abs(plane.bank) < 0.01;
+    const faded = dashes.length === 0 && flakes.length === 0;
+    const done = mode === "rest" && faded && Math.abs(plane.bank) < 0.01;
     frame = done ? 0 : requestAnimationFrame(tick);
   }
 
@@ -473,6 +519,7 @@ export function startPaperPlane({
     waitingIn = null;
     berth = null;
     dashes = [];
+    flakes = [];
     rest();
     craft.style.visibility = "hidden";
     ink.clearRect(0, 0, viewWidth, viewHeight);
