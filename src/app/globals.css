@@ -5,7 +5,7 @@
   color-scheme: light dark;
   --paper: #fdfdfc;
   --ink: #111111;
-  --dim: rgb(0 0 0 / 0.42);
+  --dim: rgb(0 0 0 / 0.56);
   --rule: rgb(0 0 0 / 0.13);
   --plane: rgb(0 0 0 / 0.6);
   --selection: #ededed;
@@ -120,7 +120,7 @@ body {
   }
 
   .entry-line:has(.entry-when) {
-    padding-right: 9.75rem;
+    padding-right: 10.375rem;
   }
 
   .entry-when {
