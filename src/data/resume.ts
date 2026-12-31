@@ -19,6 +19,7 @@ export type Role = {
 export type Experience = {
   company: string;
   logo: LogoName;
+  href: string;
   location: string;
   roles: Role[];
 };
@@ -27,6 +28,7 @@ export const experience: Experience[] = [
   {
     company: "United Airlines",
     logo: "united",
+    href: "https://www.united.com",
     location: "Chicago, IL",
     roles: [
       {
@@ -67,6 +69,7 @@ export const experience: Experience[] = [
   {
     company: "fabric",
     logo: "fabric",
+    href: "https://fabric.inc",
     location: "Seattle, WA",
     roles: [
       {
@@ -91,6 +94,7 @@ export const experience: Experience[] = [
   {
     company: "Texas A&M University College of Engineering",
     logo: "texasAM",
+    href: "https://engineering.tamu.edu",
     location: "College Station, TX",
     roles: [
       {
@@ -109,6 +113,7 @@ export type Project = {
   name: string;
   org: string;
   logo: LogoName;
+  href: string;
   bullets: string[];
 };
 
@@ -117,6 +122,7 @@ export const projects: Project[] = [
     name: "Material Handling and Delivery Optimization",
     org: "SpaceX",
     logo: "spacex",
+    href: "https://www.spacex.com",
     bullets: [
       "Optimized site material handling by applying engineering principles and mathematics to a Python-based algorithm.",
       "Analyzed supply chain data to boost **driver throughput by 23%** and ensure cost-effective, timely part delivery.",
@@ -126,6 +132,7 @@ export const projects: Project[] = [
     name: "Aggie Gym",
     org: "Texas A&M University",
     logo: "texasAM",
+    href: "https://www.tamu.edu",
     bullets: [
       "Built a Microsoft Azure data pipeline using Python and SQL to analyze gym attendance and visitor time trends.",
       "Created Power BI dashboards that **reduced overcrowding by 15%** and improved operational efficiency.",
@@ -136,6 +143,7 @@ export const projects: Project[] = [
 export const education: {
   school: string;
   logo: LogoName;
+  href: string;
   location: string;
   degree: string;
   end: string;
@@ -144,6 +152,7 @@ export const education: {
 } = {
   school: "Texas A&M University",
   logo: "texasAM",
+  href: "https://www.tamu.edu",
   location: "College Station, TX",
   degree: "B.S. in Industrial & Systems Engineering",
   end: "May 2023",

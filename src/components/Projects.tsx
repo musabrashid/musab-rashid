@@ -9,8 +9,13 @@ export function Projects() {
       <ul className="-mx-1.5">
         {projects.map((project) => (
           <li key={project.name}>
-            <WithLogo logo={project.logo}>
-              <Entry title={project.name} note={project.org} bullets={project.bullets} />
+            <WithLogo logo={project.logo} href={project.href}>
+              <Entry
+                title={project.name}
+                note={project.org}
+                noteHref={project.href}
+                bullets={project.bullets}
+              />
             </WithLogo>
           </li>
         ))}
