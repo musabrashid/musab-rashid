@@ -1,3 +1,4 @@
+import { CopyEmail } from "@/components/CopyEmail";
 import { Section } from "@/components/Section";
 import { profile } from "@/data/resume";
 
@@ -7,9 +8,7 @@ export function SiteFooter() {
       <Section id="elsewhere" title="Elsewhere">
         <ul className="-mx-1.5">
           <li>
-            <a href={`mailto:${profile.email}`} className="quiet-link">
-              Email<span className="quiet-comma text-dim">, </span><span className="quiet-note">{profile.email}</span>
-            </a>
+            <CopyEmail email={profile.email} />
           </li>
           <li>
             <a

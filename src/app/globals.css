@@ -304,6 +304,39 @@ div.game-note {
   }
 }
 
+.copy-email {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+@media print {
+  .plane-sky,
+  .game-toggle,
+  .game-field {
+    display: none !important;
+  }
+
+  .entry-drop,
+  .entry-drop[data-open] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: none;
+  }
+
+  .entry-line [aria-hidden="true"] {
+    display: none;
+  }
+
+  a[href^="mailto:"],
+  a[href^="tel:"] {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .quiet-note,
   .entry-drop,
