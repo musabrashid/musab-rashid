@@ -7,9 +7,10 @@ export function Education() {
   return (
     <Section id="education" title="Education">
       <div className="-mx-1.5">
-        <WithLogo logo={education.logo}>
+        <WithLogo logo={education.logo} href={education.href}>
           <Entry
             title={education.school}
+            titleHref={education.href}
             note={education.degree}
             when={education.end}
             bullets={[

@@ -95,6 +95,29 @@ body {
   border-radius: 3px;
 }
 
+/* Split rows keep a link beside the button that opens the details. */
+.entry-split :is(button, a) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.entry-split button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.entry-split a,
+.entry-split a:visited,
+h3 a,
+h3 a:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
 .quiet-comma {
   transition: color 140ms ease;
 }
@@ -109,7 +132,8 @@ body {
 }
 
 /* Outside the hover query so an open entry's title also stands out on touch screens. */
-.quiet-row[aria-expanded="true"] :is(.quiet-note, .quiet-comma) {
+.quiet-row[aria-expanded="true"] :is(.quiet-note, .quiet-comma),
+.quiet-row:has([aria-expanded="true"]) :is(.quiet-note, .quiet-comma) {
   color: var(--ink);
 }
 
@@ -331,7 +355,8 @@ div.game-note {
   }
 
   a[href^="mailto:"],
-  a[href^="tel:"] {
+  a[href^="tel:"],
+  a[href^="http"] {
     color: inherit;
     text-decoration: none;
   }
