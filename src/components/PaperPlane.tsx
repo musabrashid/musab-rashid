@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { PlaneGame } from "@/components/PlaneGame";
+import { isSnowingInChicago } from "@/lib/chicago-weather";
 import { startPaperPlane, type PaperPlaneControls } from "@/lib/paper-plane";
 
 /** A decorative plane that lands on section titles. With reduced motion it only appears beside opened entries. */
@@ -26,6 +27,7 @@ export function PaperPlane() {
         column,
         sections,
         still: reducedMotion.matches,
+        isSnowing: isSnowingInChicago,
       });
     };
     start();

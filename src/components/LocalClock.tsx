@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { profile } from "@/data/resume";
+import { fetchChicagoTemperature } from "@/lib/chicago-weather";
 
-const WEATHER_URL =
-  "https://api.open-meteo.com/v1/forecast?latitude=41.85&longitude=-87.65&current=temperature_2m&temperature_unit=fahrenheit&timezone=America%2FChicago";
 const WEATHER_REFRESH_MS = 15 * 60_000;
 
 function chicagoTime() {
@@ -13,14 +12,6 @@ function chicagoTime() {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date());
-}
-
-async function chicagoTemperature() {
-  const response = await fetch(WEATHER_URL);
-  if (!response.ok) throw new Error("weather unavailable");
-  const data = (await response.json()) as { current?: { temperature_2m?: number } };
-  const degrees = data.current?.temperature_2m;
-  return typeof degrees === "number" ? Math.round(degrees) : null;
 }
 
 /** Location on first paint, then Chicago time and the current temperature. */
@@ -38,7 +29,7 @@ export function LocalClock() {
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
-      chicagoTemperature()
+      fetchChicagoTemperature()
         .then((value) => {
           if (!cancelled) setDegrees(value);
         })
