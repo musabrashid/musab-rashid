@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { profile } from "@/data/resume";
 import "./globals.css";
 
 const sans = Inter({
@@ -8,14 +9,14 @@ const sans = Inter({
   display: "swap",
 });
 
+const description = "Personal site of Musab Rashid.";
+
 export const metadata: Metadata = {
-  title: "Musab Rashid | Senior Product Analyst",
-  description:
-    "Personal site of Musab Rashid — Senior Product Analyst at United Airlines, focused on digital insights, product analytics, and data-driven roadmap prioritization.",
+  title: profile.name,
+  description,
   openGraph: {
-    title: "Musab Rashid | Senior Product Analyst",
-    description:
-      "Product analytics, voice of customer, and data-driven product decisions.",
+    title: profile.name,
+    description,
     type: "website",
   },
 };
